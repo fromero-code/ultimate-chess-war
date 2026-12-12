@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ultimate Chess War Multiplayer</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 12px;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+h1 { color: gold; }
+
+#status {
+  color: gold;
+  font-size: 22px;
+  margin: 15px;
+}
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(8,1fr);
+  width: min(96vw,600px);
+  aspect-ratio: 1;
+  margin: auto;
+  border: 5px solid #475569;
+}
+
+#checkWarning {
+  display: none;
+  color: red;
+  font-size: 55px;
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 0 15px red;
+  animation: checkFlash 0.6s infinite alternate;
+}
+
+@keyframes checkFlash {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0.5;
+    transform: scale(1.1);
+  }
+}
+
+.square {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+}
+
+.light { background: #e8dcc4; }
+.dark { background: #78918d; }
+.selected { background: gold !important; }
+
+.possible::after {
+  content: "";
+  position: absolute;
+  width: 25%;
+  height: 25%;
+  background: #16a34a99;
+  border-radius: 50%;
+}
+
+.capture {
+  box-shadow: inset 0 0 0 4px red;
+}
+
+.capturedBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1e293b;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 8px auto;
+  max-width: 600px;
+  min-height: 45px;
+  font-size: 14px;
+}
+
+.capturedPieces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.capturedGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #334155;
+  padding: 4px;
+  border-radius: 5px;
+}
+
+.capturedIcon {
+  font-size: 22px;
+}
+
+.capturedCount {
+  font-size: 12px;
+  color: gold;
+  font-weight: bold;
+}
+
+.piece {
+  width: 90%;
+  height: 90%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(18px,5vw,40px);
+  position: relative;
+  z-index: 1;
+  transition: transform .3s;
+}
+
+.whitePiece {
+  background: white;
+  border: 2px solid #94a3b8;
+}
+
+.blackPiece {
+  background: #1e293b;
+  border: 2px solid black;
+}
+
+.capturedPanel {
+  background: #1e293b;
+  border: 2px solid #64748b;
+  border-radius: 12px;
+  padding: 15px;
+  max-width: 600px;
+  margin: 15px auto;
+}
+
+/* CHESSBOARD WITH SIDE BARS */
+
+.gameLayout {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 5px;
+  width: 100%;
+  max-width: 800px;
+  margin: auto;
+}
+
+/* CHESSBOARD */
+
+.gameLayout #board {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+}
+
+/* CAPTURED PIECES SIDE BARS */
+
+.sideBar {
+  width: 65px;
+  flex-shrink: 0;
+  background: #1e293b;
+  border-radius: 10px;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* STACK PIECES VERTICALLY */
+
+.sideBar .capturedPieces {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* SMALL CAPTURED PIECES */
+
+.sideBar .capturedGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #334155;
+  padding: 5px;
+  border-radius: 6px;
+}
+
+.sideBar .capturedIcon {
+  font-size: 25px;
+}
+
+.sideBar .capturedCount {
+  font-size: 12px;
+  color: gold;
+}
+
+/* SMALL SCREENS */
+
+@media (max-width: 500px) {
+  .sideBar {
+    width: 42px;
+    padding: 5px 2px;
+  }
+
+  .sideBar .capturedIcon {
+    font-size: 19px;
+  }
+
+  .sideBar .capturedGroup {
+    padding: 2px;
+  }
+
+  .gameLayout {
+    gap: 3px;
+  }
+}
+
+
+.capturedPanel h2 {
+  color: gold;
+}
+
+.deadPieces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 45px;
+}
+
+.deadPiece {
+  font-size: 30px;
+  background: #334155;
+  border-radius: 8px;
+  padding: 6px;
+}
+
+button, input {
+  padding: 10px;
+  margin: 5px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+button {
+  background: #334155;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+input {
+  width: 150px;
+}
+
+.panel {
+  background: #1e293b;
+  padding: 15px;
+  border-radius: 12px;
+  max-width: 600px;
+  margin: 15px auto;
+}
+
+#promotionMenu {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #000c;
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+
+.promotionBox {
+  background: #1e293b;
+  border: 3px solid gold;
+  border-radius: 15px;
+  padding: 20px;
+}
+
+.promotionBox button {
+  font-size: 24px;
+}
+
+details {
+  text-align: left;
+}
+
+summary {
+  color: gold;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* Captured White pieces */
+#deadWhite .capturedGroup {
+  background: white;
+  border: 2px solid #94a3b8;
+  border-radius: 8px;
+}
+
+/* Captured Black pieces */
+#deadBlack .capturedGroup {
+  background: #1e293b;
+  border: 2px solid #475569;
+  border-radius: 8px;
+}
+
+/* Make counters visible */
+#deadWhite .capturedCount {
+  color: #111827;
+}
+
+#deadBlack .capturedCount {
+  color: gold;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>⚔️ ULTIMATE CHESS WAR ⚔️</h1>
+
+<div class="panel">
+<details>
+<summary>📜 Rules & Movements</summary>
+
+<p>🪂 <b>Paratrooper:</b> Moves one square in any direction or hops horizontally and vertically. Can capture only the first enemy in each straight line.</p>
+
+<p>🗿 <b>Giant:</b> Moves up to two squares in any direction without jumping.</p>
+
+<p>🛡️ <b>Soldier:</b> Moves forward, sideways, or diagonally forward. On its first move, it can move two squares forward or diagonally, including diagonal captures.</p>
+
+<p>🎠 <b>Mega Knight:</b> Normal knight moves plus two squares horizontally or vertically.</p>
+
+<p>👑 <b>Emperor:</b> Moves one square in any direction. Can move two squares straight only when not in check and cannot pass through check.</p>
+
+<p>🫅🏼 <b>Dame:</b> Queen movement plus teleportation to empty corners.</p>
+
+<p>🌟 <b>Promotion:</b> Soldiers can promote to any piece except Emperor if 
+         they reach the opposite end of the board</p>
+
+<p>🏆 Capture the enemy Emperor to win!</p>
+</details>
+</div>
+
+<div class="panel">
+  
+<h2>🎮 Choose Game Mode</h2>
+
+<select id="gameMode" onchange="changeGameMode()">
+
+  <option value="online">
+    🌐 Online Multiplayer
+  </option>
+
+  <option value="ai">
+    🤖 VS AI
+  </option>
+
+</select>
+
+<h2>🌐 Private Multiplayer</h2>
+
+<input
+  id="customRoomCode"
+  placeholder="Choose room code"
+  maxlength="20"
+>
+
+<button onclick="createRoom()">Create Room</button>
+
+
+<br>
+
+<input id="roomInput" placeholder="Room code">
+
+<button onclick="joinRoom()">Join Room</button>
+
+  <button onclick="disconnectGame()" id="disconnectBtn">
+  🔴 Disconnect
+</button>
+
+
+<p id="roomCode">No room created</p>
+<p id="connectionStatus">Not connected</p>
+
+</div>
+
+<div id="status">White's Turn</div>
+<div id="checkWarning">CHECK!</div>
+
+
+<button onclick="resetGame()">New Game</button>
+
+<div class="gameLayout">
+
+  <!-- LEFT SIDE -->
+  <div class="sideBar">
+    <span>⚪</span>
+    <div id="deadWhite" class="capturedPieces"></div>
+  </div>
+
+  <!-- CHESSBOARD -->
+  <div id="board"></div>
+
+  <!-- RIGHT SIDE -->
+  <div class="sideBar">
+    <span>⚫</span>
+    <div id="deadBlack" class="capturedPieces"></div>
+  </div>
+
+</div>
+
+
+<div id="promotionMenu">
+  <div class="promotionBox">
+    <h2>🌟 Promote Soldier!</h2>
+    <button onclick="choosePromotion('P')">🪂</button>
+    <button onclick="choosePromotion('G')">🗿</button>
+    <button onclick="choosePromotion('N')">🎠</button>
+    <button onclick="choosePromotion('D')">🫅🏼</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js">\</script>
+
+<script>
+
+const icons = {
+  P: "🪂",
+  G: "🗿",
+  S: "🛡️",
+  N: "🎠",
+  E: "👑",
+  D: "🫅🏼"
+};
+
+let board = [];
+let capturedWhite = [];
+let capturedBlack = [];
+let turn = "w";
+let selected = null;
+let legal = [];
+let winner = null;
+let promotingSquare = null;
+
+let peer = null;
+let connection = null;
+let myColor = null;
+let online = false;
+let vsAI = false;
+let aiThinking = false;
+
+function row(i) {
+  return Math.floor(i / 8);
+}
+
+function col(i) {
+  return i % 8;
+}
+
+function inside(r,c) {
+  return r >= 0 && r < 8 && c >= 0 && c < 8;
+}
+
+function changeGameMode() {
+
+  const mode = document.getElementById("gameMode").value;
+
+  if (mode === "ai") {
+
+    // Enable computer opponent
+    vsAI = true;
+    aiThinking = false;
+
+    // Disable online multiplayer
+    if (connection) {
+      connection.close();
+      connection = null;
+    }
+
+    if (peer) {
+      peer.destroy();
+      peer = null;
+    }
+
+    online = false;
+    myColor = "w";
+
+  } else {
+
+    // Enable online multiplayer
+    vsAI = false;
+    aiThinking = false;
+    online = true;
+    myColor = null;
+  }
+
+  resetGame();
+}
+
+function resetGame() {
+
+  board = Array(64).fill(null);
+
+  const back = [
+    "P","N","G","D",
+    "E","G","N","P"
+  ];
+
+  for(let c=0;c<8;c++) {
+
+    board[c] = {
+      type:back[c],
+      color:"b"
+    };
+
+    board[8+c] = {
+      type:"S",
+      color:"b",
+      hasMoved:false
+    };
+
+    board[48+c] = {
+      type:"S",
+      color:"w",
+      hasMoved:false
+    };
+
+    board[56+c] = {
+      type:back[c],
+      color:"w"
+    };
+  }
+
+  turn = "w";
+  selected = null;
+  legal = [];
+  winner = null;
+  promotingSquare = null;
+  capturedWhite = [];
+  capturedBlack = [];
+
+  document.getElementById("promotionMenu").style.display = "none";
+
+  draw();
+  syncGame();
+}
+
+function getMoves(i) {
+
+  const p = board[i];
+  if(!p) return [];
+
+  const r = row(i);
+  const c = col(i);
+  const moves = [];
+
+  function add(rr,cc,mode="both") {
+
+    if(!inside(rr,cc)) return;
+
+    const j = rr*8+cc;
+    const target = board[j];
+
+    if(target && target.color === p.color) return;
+
+    if(!target && mode !== "capture") moves.push(j);
+    if(target && mode !== "empty") moves.push(j);
+  }
+
+  function clear(rr,cc) {
+
+    if(!inside(rr,cc)) return false;
+
+    const dr = Math.sign(rr-r);
+    const dc = Math.sign(cc-c);
+
+    let a = r+dr;
+    let b = c+dc;
+
+    while(a!==rr || b!==cc) {
+      if(board[a*8+b]) return false;
+      a+=dr;
+      b+=dc;
+    }
+
+    return true;
+  }
+
+  // PARATROOPER
+  if(p.type==="P") {
+
+    for(let dr=-1;dr<=1;dr++) {
+      for(let dc=-1;dc<=1;dc++) {
+        if(dr||dc) add(r+dr,c+dc);
+      }
+    }
+
+    const directions = [
+      [1,0],[-1,0],[0,1],[0,-1]
+    ];
+
+    for(const [dr,dc] of directions) {
+
+      let enemyFound = false;
+
+      for(let distance=2;distance<8;distance++) {
+
+        const rr = r+dr*distance;
+        const cc = c+dc*distance;
+
+        if(!inside(rr,cc)) break;
+
+        const target = board[rr*8+cc];
+
+        if(!target) {
+          add(rr,cc);
+        }
+        else if(target.color !== p.color && !enemyFound) {
+          add(rr,cc);
+          enemyFound = true;
+        }
+      }
+    }
+  }
+
+  // GIANT
+  if(p.type==="G") {
+
+    for(let dr=-2;dr<=2;dr++) {
+      for(let dc=-2;dc<=2;dc++) {
+
+        if(!dr&&!dc) continue;
+
+        if(
+          Math.abs(dr)===Math.abs(dc) ||
+          dr===0 ||
+          dc===0
+        ) {
+          if(clear(r+dr,c+dc)) {
+            add(r+dr,c+dc);
+          }
+        }
+      }
+    }
+  }
+
+  // SOLDIER
+  if(p.type==="S") {
+
+    const f = p.color==="w" ? -1 : 1;
+
+    add(r+f,c);
+
+    add(r,c-1,"empty");
+    add(r,c+1,"empty");
+
+    add(r+f,c-1);
+    add(r+f,c+1);
+
+    if(!p.hasMoved) {
+
+      if(
+        inside(r+2*f,c) &&
+        !board[(r+f)*8+c]
+      ) {
+        add(r+2*f,c,"empty");
+      }
+
+      for(const dc of [-1,1]) {
+
+        const middleR = r+f;
+        const middleC = c+dc;
+
+        const endR = r+2*f;
+        const endC = c+2*dc;
+
+        if(!inside(endR,endC)) continue;
+
+        if(!board[middleR*8+middleC]) {
+          add(endR,endC);
+        }
+      }
+    }
+  }
+
+  // MEGA KNIGHT
+  if(p.type==="N") {
+
+    for(let dr=-2;dr<=2;dr++) {
+      for(let dc=-2;dc<=2;dc++) {
+
+        const a=Math.abs(dr);
+        const b=Math.abs(dc);
+
+        if(a*b===2) {
+          add(r+dr,c+dc);
+        }
+
+        else if(
+          a+b===2 &&
+          (a===0||b===0)
+        ) {
+          if(clear(r+dr,c+dc)) {
+            add(r+dr,c+dc);
+          }
+        }
+      }
+    }
+  }
+
+  // EMPEROR
+  if(p.type==="E") {
+
+    for(let dr=-1;dr<=1;dr++) {
+      for(let dc=-1;dc<=1;dc++) {
+
+        if(!dr&&!dc) continue;
+
+        const rr=r+dr;
+        const cc=c+dc;
+
+        if(inside(rr,cc)) {
+          add(rr,cc);
+        }
+      }
+    }
+  }
+
+  // DAME
+  if(p.type==="D") {
+
+    for(let dr=-1;dr<=1;dr++) {
+      for(let dc=-1;dc<=1;dc++) {
+
+        if(!dr&&!dc) continue;
+
+        let rr=r+dr;
+        let cc=c+dc;
+
+        while(inside(rr,cc)) {
+
+          const j=rr*8+cc;
+          const target=board[j];
+
+          if(target && target.color===p.color) break;
+
+          add(rr,cc);
+
+          if(target) break;
+
+          rr+=dr;
+          cc+=dc;
+        }
+      }
+    }
+
+    for(const corner of [0,7,56,63]) {
+      if(!board[corner]) moves.push(corner);
+    }
+  }
+
+  return [...new Set(moves)];
+}
+
+// CHECK DETECTION
+
+function isCheckmate(color) {
+
+  // Must be in check first
+  if (!isInCheck(color)) return false;
+
+  // Try every possible move
+  for (let i = 0; i < 64; i++) {
+
+    const piece = board[i];
+
+    if (!piece || piece.color !== color) continue;
+
+    const possibleMoves = piece.type === "E"
+      ? emperorMoves(i)
+      : getMoves(i);
+
+    for (const destination of possibleMoves) {
+
+      const original = board[destination];
+
+      // Temporarily make the move
+      board[destination] = piece;
+      board[i] = null;
+
+      const stillInCheck = isInCheck(color);
+
+      // Restore the board
+      board[i] = piece;
+      board[destination] = original;
+
+      // Found a move that escapes check
+      if (!stillInCheck) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+function isInCheck(color) {
+
+  const kingIndex = board.findIndex(
+    p => p && p.type==="E" && p.color===color
+  );
+
+  if(kingIndex===-1) return false;
+
+  const enemy = color==="w" ? "b" : "w";
+
+  for(let i=0;i<64;i++) {
+
+    const p=board[i];
+
+    if(!p || p.color!==enemy) continue;
+
+    if(p.type==="E") {
+
+      if(
+        Math.max(
+          Math.abs(row(i)-row(kingIndex)),
+          Math.abs(col(i)-col(kingIndex))
+        )===1
+      ) return true;
+
+      continue;
+    }
+
+    if(p.type==="S") {
+
+      const f=enemy==="w" ? -1 : 1;
+
+      if(
+        row(kingIndex)===row(i)+f &&
+        Math.abs(col(kingIndex)-col(i))<=1
+      ) return true;
+
+      continue;
+    }
+
+    if(getMoves(i).includes(kingIndex)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function kingSquareSafe(from,to) {
+
+  const king=board[from];
+  const captured=board[to];
+
+  board[to]=king;
+  board[from]=null;
+
+  const safe=!isInCheck(king.color);
+
+  board[from]=king;
+  board[to]=captured;
+
+  return safe;
+}
+
+function emperorMoves(i) {
+
+  const p=board[i];
+  const r=row(i);
+  const c=col(i);
+
+  const moves=[];
+
+  // One-square movement
+  for(let dr=-1;dr<=1;dr++) {
+    for(let dc=-1;dc<=1;dc++) {
+
+      if(!dr&&!dc) continue;
+
+      const rr=r+dr;
+      const cc=c+dc;
+
+      if(!inside(rr,cc)) continue;
+
+      const j=rr*8+cc;
+
+      if(board[j]?.color===p.color) continue;
+
+      if(kingSquareSafe(i,j)) moves.push(j);
+    }
+  }
+
+  // Two-square movement
+  if(!isInCheck(p.color)) {
+
+    for(const [dr,dc] of [
+      [1,0],[-1,0],[0,1],[0,-1]
+    ]) {
+
+      const mr=r+dr;
+      const mc=c+dc;
+
+      const er=r+2*dr;
+      const ec=c+2*dc;
+
+      if(!inside(er,ec)) continue;
+
+      const middle=mr*8+mc;
+      const end=er*8+ec;
+
+      if(board[middle]) continue;
+
+      if(board[end]?.color===p.color) continue;
+
+      if(!kingSquareSafe(i,middle)) continue;
+      if(!kingSquareSafe(i,end)) continue;
+
+      moves.push(end);
+    }
+  }
+
+  return moves;
+}
+
+function showCapturedPieces() {
+
+  const whiteArea = document.getElementById("deadWhite");
+  const blackArea = document.getElementById("deadBlack");
+
+  if (!whiteArea || !blackArea) return;
+
+  whiteArea.innerHTML = "";
+  blackArea.innerHTML = "";
+
+  const order = ["S", "N", "G", "P", "D", "E"];
+
+  function displayCaptured(pieces, container) {
+
+    const counts = {};
+
+    pieces.forEach(type => {
+      counts[type] = (counts[type] || 0) + 1;
+    });
+
+    order.forEach(type => {
+
+      if (!counts[type]) return;
+
+      const group = document.createElement("span");
+      group.className = "capturedGroup";
+
+      const icon = document.createElement("span");
+      icon.className = "capturedIcon";
+      icon.textContent = icons[type];
+
+      group.appendChild(icon);
+
+      if (counts[type] > 1) {
+
+        const count = document.createElement("span");
+        count.className = "capturedCount";
+        count.textContent = "×" + counts[type];
+
+        group.appendChild(count);
+      }
+
+      container.appendChild(group);
+    });
+  }
+
+  displayCaptured(capturedWhite, whiteArea);
+  displayCaptured(capturedBlack, blackArea);
+}
+
+function clickSquare(i) {
+
+// Prevent moving the AI's pieces
+if (vsAI && (turn === "b" || aiThinking)) {
+  return;
+}
+
+  if(winner || promotingSquare!==null) return;
+
+  // Only your own pieces in online mode
+  if(online) {
+    if(!connection || !connection.open) return;
+    if(turn!==myColor) return;
+  }
+
+  const p=board[i];
+
+  if(selected!==null && legal.includes(i)) {
+
+    const moving = board[selected];
+
+// Check whether an enemy was captured
+const captured = board[i];
+
+if (captured) {
+
+  if (captured.color === "w") {
+    capturedWhite.push(captured.type);
+  } else {
+    capturedBlack.push(captured.type);
+  }
+}
+
+// Move the piece
+board[i] = moving;
+board[selected] = null;
+
+    if(p && p.type==="E") {
+      winner=turn;
+    }
+
+    if(moving.type==="S") {
+      moving.hasMoved=true;
+    }
+
+    selected=null;
+    legal=[];
+
+    if(
+      moving.type==="S" &&
+      row(i)===(moving.color==="w"?0:7)
+    ) {
+      promotingSquare=i;
+      document.getElementById("promotionMenu").style.display="flex";
+      draw();
+      return;
+    }
+
+    finishTurn();
+    return;
+  }
+
+  if(p && p.color===turn) {
+
+    selected=i;
+
+    legal=p.type==="E"
+      ? emperorMoves(i)
+      : getMoves(i);
+
+  } else {
+
+    selected=null;
+    legal=[];
+  }
+
+  draw();
+}
+
+function finishTurn() {
+
+  // Switch turns
+  turn = turn === "w" ? "b" : "w";
+
+  // Check for checkmate
+  if (isCheckmate(turn)) {
+    winner = turn === "w" ? "b" : "w";
+  }
+
+  draw();
+  syncGame();
+
+  // AI plays Black
+  if (vsAI && turn === "b" && !winner) {
+    aiThinking = true;
+    setTimeout(makeAIMove, 600);
+  }
+}
+
+function isSquareAttacked(square, enemyColor) {
+
+  for (let i = 0; i < 64; i++) {
+
+    const piece = board[i];
+
+    if (!piece || piece.color !== enemyColor) {
+      continue;
+    }
+
+    if (piece.type === "E") {
+      if (
+        Math.max(
+          Math.abs(row(i) - row(square)),
+          Math.abs(col(i) - col(square))
+        ) === 1
+      ) return true;
+
+      continue;
+    }
+
+    if (piece.type === "S") {
+      const f = enemyColor === "w" ? -1 : 1;
+
+      if (
+        row(square) === row(i) + f &&
+        Math.abs(col(square) - col(i)) <= 1
+      ) return true;
+
+      continue;
+    }
+
+    if (getMoves(i).includes(square)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function makeAIMove() {
+
+  if (!vsAI || turn !== "b" || winner) {
+    aiThinking = false;
+    return;
+  }
+
+  const possibleMoves = [];
+
+  // Find every move Black can make
+  for (let i = 0; i < 64; i++) {
+
+    const piece = board[i];
+
+    if (!piece || piece.color !== "b") continue;
+
+    const moves = piece.type === "E"
+      ? emperorMoves(i)
+      : getMoves(i);
+
+    for (const destination of moves) {
+
+      // Make sure the AI doesn't leave
+      // its Emperor in check
+      const captured = board[destination];
+
+      board[destination] = piece;
+      board[i] = null;
+
+      const safe = !isInCheck("b");
+
+      board[i] = piece;
+      board[destination] = captured;
+
+      if (!safe) continue;
+
+      const values = {
+        S: 1,
+        N: 3,
+        G: 4,
+        P: 5,
+        D: 9,
+        E: 1000
+      };
+
+      let score = captured
+  ? values[captured.type] * 10
+  : Math.random() * 3;
+
+// Check whether the destination is dangerous
+board[destination] = piece;
+board[i] = null;
+
+const enemyCanAttack = isSquareAttacked(
+  destination,
+  "w"
+);
+
+board[i] = piece;
+board[destination] = captured;
+
+// Avoid losing valuable pieces
+if (enemyCanAttack) {
+  score -= values[piece.type] * 8;
+}
+
+      possibleMoves.push({
+        from: i,
+        to: destination,
+        score: score
+      });
+    }
+  }
+
+  if (possibleMoves.length === 0) {
+    aiThinking = false;
+    return;
+  }
+
+  // Prefer capturing valuable pieces
+  possibleMoves.sort((a, b) => b.score - a.score);
+
+  const move = possibleMoves[0];
+
+  const captured = board[move.to];
+  const moving = board[move.from];
+
+  // Track captured pieces
+  if (captured) {
+    capturedWhite.push(captured.type);
+  }
+
+  // Move AI piece
+  board[move.to] = moving;
+  board[move.from] = null;
+
+  if (captured && captured.type === "E") {
+    winner = "b";
+  }
+
+  // Track Soldier movement
+  if (moving.type === "S") {
+    moving.hasMoved = true;
+
+    // Automatically promote AI Soldiers to Dame
+    if (row(move.to) === 7) {
+      board[move.to] = {
+        type: "D",
+        color: "b",
+        hasMoved: true
+      };
+    }
+  }
+
+  aiThinking = false;
+
+  finishTurn();
+}
+
+function choosePromotion(type) {
+
+  if(promotingSquare===null) return;
+
+  if(!["P","G","N","D"].includes(type)) return;
+
+  const p=board[promotingSquare];
+
+  board[promotingSquare]={
+    type:type,
+    color:p.color,
+    hasMoved:true
+  };
+
+  promotingSquare=null;
+
+  document.getElementById("promotionMenu").style.display="none";
+
+  finishTurn();
+}
+
+function draw() {
+
+// SHOW BIG CHECK WARNING
+const checkWarning = document.getElementById("checkWarning");
+
+if (checkWarning) {
+
+  if (!winner && isInCheck(turn)) {
+
+    checkWarning.style.display = "block";
+
+    checkWarning.textContent =
+      "🚨 CHECK! 🚨";
+
+  } else {
+
+    checkWarning.style.display = "none";
+
+  }
+}
+
+
+  const element=document.getElementById("board");
+
+  element.innerHTML="";
+
+  let statusText = "";
+
+if (winner) {
+
+  statusText =
+    "🏆 " +
+    (winner === "w" ? "WHITE" : "BLACK") +
+    " WINS! 🏆";
+
+} else if (isCheckmate(turn)) {
+
+  statusText =
+    "🏆 CHECKMATE! " +
+    (turn === "w" ? "BLACK" : "WHITE") +
+    " WINS! 🏆";
+
+} else if (isInCheck(turn)) {
+
+  statusText =
+    "🚨 " +
+    (turn === "w" ? "WHITE" : "BLACK") +
+    " IS IN CHECK!";
+
+} else {
+
+  statusText =
+    (turn === "w" ? "White" : "Black") +
+    "'s Turn";
+}
+
+document.getElementById("status").textContent = statusText;
+
+  // Black sees the board from the opposite side
+const flipped = online && myColor === "b";
+
+for (let displayIndex = 0; displayIndex < 64; displayIndex++) {
+
+  const i = flipped
+    ? 63 - displayIndex
+    : displayIndex;
+
+  const p = board[i];
+
+    const square=document.createElement("div");
+
+    square.className="square";
+
+    square.classList.add(
+      (row(i)+col(i))%2===0
+      ? "light"
+      : "dark"
+    );
+
+    if(selected===i) {
+      square.classList.add("selected");
+    }
+
+    if(legal.includes(i)) {
+      square.classList.add(
+        p?"capture":"possible"
+      );
+    }
+
+    if(p) {
+
+      const character=document.createElement("span");
+
+      character.textContent=icons[p.type];
+
+      character.className="piece";
+
+      character.classList.add(
+        p.color==="w"
+        ? "whitePiece"
+        : "blackPiece"
+      );
+
+      square.appendChild(character);
+    }
+
+    square.onclick = () => clickSquare(i);
+
+element.appendChild(square);
+  }
+
+  showCapturedPieces();
+}
+
+// multiplayer
+
+function syncGame() {
+
+  if(!online || !connection || !connection.open) return;
+
+  connection.send({
+  type: "game",
+  board: board,
+  turn: turn,
+  winner: winner,
+  capturedWhite: capturedWhite,
+  capturedBlack: capturedBlack
+});
+
+}
+function receiveGame(data) {
+
+  if(data.type!=="game") return;
+
+  board = data.board;
+turn = data.turn;
+winner = data.winner;
+
+capturedWhite = data.capturedWhite || [];
+capturedBlack = data.capturedBlack || [];
+
+  selected=null;
+  legal=[];
+  promotingSquare=null;
+
+  document.getElementById("promotionMenu").style.display="none";
+
+  draw();
+}
+
+function setupConnection(conn) {
+
+  connection=conn;
+
+  connection.on("open",()=>{
+
+    document.getElementById("connectionStatus").textContent =
+      "✅ Connected!";
+
+    if(myColor==="w") {
+      syncGame();
+    }
+  });
+
+  connection.on("data", data => {
+
+  // Opponent disconnected
+  if (data.type === "disconnect") {
+
+    document.getElementById("connectionStatus").textContent =
+      "🔴 Opponent disconnected!";
+
+    connection.close();
+
+    return;
+  }
+
+  receiveGame(data);
+});
+
+  connection.on("close",()=>{
+    document.getElementById("connectionStatus").textContent =
+      "Opponent disconnected";
+  });
+}
+
+function createRoom() {
+
+  if(typeof Peer==="undefined") {
+    alert("Multiplayer library did not load.");
+    return;
+  }
+
+  if(peer) peer.destroy();
+
+  online=true;
+  myColor="w";
+  connection=null;
+
+  resetGame();
+
+  // Get the room code chosen by the player
+let customCode = document
+  .getElementById("customRoomCode")
+  .value
+  .trim()
+  .toLowerCase();
+
+// Check that a room code was entered
+if (!customCode) {
+  alert("Please choose a room code!");
+  return;
+}
+
+// Allow letters, numbers, and hyphens
+if (!/^[a-z0-9-]{3,20}$/.test(customCode)) {
+  alert("Use 3-20 letters, numbers, or hyphens!");
+  return;
+}
+
+// Add a prefix for Ultimate Chess War
+const code = "ucw-" + customCode;
+
+  peer=new Peer(code);
+
+  peer.on("open",id=>{
+
+    document.getElementById("roomCode").textContent =
+      "ROOM CODE: "+id;
+
+    document.getElementById("connectionStatus").textContent =
+      "Waiting for opponent...";
+  });
+
+  peer.on("connection",conn=>{
+    if(connection && connection.open) {
+      conn.close();
+      return;
+    }
+
+    setupConnection(conn);
+  });
+
+  peer.on("error",err=>{
+    document.getElementById("connectionStatus").textContent =
+      "Connection error: "+err.message;
+  });
+}
+
+function joinRoom() {
+
+  if(typeof Peer==="undefined") {
+    alert("Multiplayer library did not load.");
+    return;
+  }
+
+  let code = document
+  .getElementById("roomInput")
+  .value
+  .trim()
+  .toLowerCase();
+
+if (!code.startsWith("ucw-")) {
+  code = "ucw-" + code;
+}
+
+  if(!code) {
+    alert("Enter a room code!");
+    return;
+  }
+
+  if(peer) peer.destroy();
+
+  online=true;
+  myColor="b";
+  connection=null;
+
+  draw();
+
+  peer=new Peer();
+
+  peer.on("open",()=>{
+
+    const conn=peer.connect(code,{
+      reliable:true
+    });
+
+    setupConnection(conn);
+  });
+
+  peer.on("error",err=>{
+    document.getElementById("connectionStatus").textContent =
+      "Connection error: "+err.message;
+  });
+}
+
+function disconnectGame() {
+  if (connection) {
+    connection.close();
+    connection = null;
+  }
+
+  if (peer) {
+    peer.destroy();
+    peer = null;
+  }
+
+  online = true;
+  myColor = null;
+
+  selected = null;
+  legal = [];
+
+  document.getElementById("connectionStatus").textContent =
+    "Disconnected";
+
+  document.getElementById("roomCode").textContent =
+    "No room connected";
+
+  draw();
+}
+
+resetGame();
+
+</script>
+
+</body>
+</html>
